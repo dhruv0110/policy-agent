@@ -12,17 +12,14 @@ export const useAuth = () => {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const router = useRouter();
 
-  // Enhanced auth state synchronization
+  // Sync auth state with localStorage
   useEffect(() => {
     const checkAuthState = () => {
       const token = localStorage.getItem('token');
       setIsLoggedIn(!!token);
     };
-
-    // Check immediately on mount
     checkAuthState();
 
-    // Sync across tabs
     const handleStorageChange = (event: StorageEvent) => {
       if (event.key === 'token') {
         checkAuthState();
@@ -49,22 +46,8 @@ export const useAuth = () => {
       await apiRegister(email, password);
       toast.success('Registration successful! Please login.');
       router.push('/auth/login');
-    } catch (err) {
-      if (
-        err &&
-        typeof err === 'object' &&
-        'response' in err &&
-        err.response &&
-        typeof err.response === 'object' &&
-        'data' in err.response &&
-        err.response.data &&
-        typeof err.response.data === 'object' &&
-        'error' in err.response.data
-      ) {
-        toast.error((err as any).response.data.error || 'Registration failed');
-      } else {
-        toast.error('Registration failed');
-      }
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error || 'Registration failed');
     } finally {
       setLoading(false);
     }
@@ -75,25 +58,11 @@ export const useAuth = () => {
       setLoading(true);
       const { data } = await apiLogin(email, password);
       setAuthToken(data.token);
-      setAuthState(data.token); // This updates state immediately
+      setAuthState(data.token);
       toast.success('Login successful!');
       router.push('/');
-    } catch (err) {
-      if (
-        err && 
-        typeof err === 'object' && 
-        'response' in err && 
-        err.response && 
-        typeof err.response === 'object' && 
-        'data' in err.response && 
-        err.response.data && 
-        typeof err.response.data === 'object' && 
-        'error' in err.response.data
-      ) {
-        toast.error((err as any).response.data.error || 'Login failed');
-      } else {
-        toast.error('Login failed');
-      }
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error || 'Login failed');
     } finally {
       setLoading(false);
     }
@@ -101,16 +70,11 @@ export const useAuth = () => {
 
   const logout = useCallback(() => {
     setAuthToken('');
-     localStorage.removeItem('token');
-    setIsLoggedIn(false);  // Immediate state update
+    localStorage.removeItem('token');
+    setIsLoggedIn(false);
+    toast.success('Logged out successfully');
     router.push('/');
-  }, [router, setAuthState]);
+  }, [router]);
 
-  return { 
-    register, 
-    login, 
-    logout, 
-    loading,
-    isLoggedIn 
-  };
+  return { register, login, logout, loading, isLoggedIn };
 };
